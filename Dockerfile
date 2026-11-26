@@ -4,7 +4,7 @@ WORKDIR /src
 COPY requirements*.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY . .
-RUN pytest -q
+RUN pytest -q -p no:cacheprovider && touch /tmp/testlar-otdi
 
 FROM python:3.12-slim AS runtime
 ARG APP_VERSION=dev
@@ -13,6 +13,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd -u 1000 app
 COPY app/ app/
+# test bosqichiga bog'liqlik: testlar o'tmasa, image yig'ilmaydi
+COPY --from=test /tmp/testlar-otdi /tmp/
 USER app
 EXPOSE 5000
 HEALTHCHECK CMD python -c "import urllib.request;urllib.request.urlopen('http://localhost:5000/health')"
